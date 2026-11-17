@@ -6,7 +6,7 @@
     "js", "javascript",
     "ts", "typescript",
     "md", "markdown",
-    "notebook"
+    "LaTeX", "notebook"
   ],
   "license": "UNLICENSED",
   "author": "Joshua M. Moore <joshua.moore@verticesandedges.net>",
