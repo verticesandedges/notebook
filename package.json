@@ -3,9 +3,9 @@
   "version": "1.2.0",
   "description": "A Javascript/Typescript Notebook",
   "keywords": [
-    "js",
-    "ts",
-    "md",
+    "js", "javascript",
+    "ts", "typescript",
+    "md", "markdown",
     "notebook"
   ],
   "license": "UNLICENSED",
