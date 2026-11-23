@@ -12,6 +12,7 @@ fieldset.cell-editor {
 }
 
 fieldset.cell-outputs {
+  margin-top: 10px;
   overflow-wrap: anywhere;
 }
 
