@@ -5,16 +5,12 @@ import { markdown } from '@codemirror/lang-markdown';
 import { indentWithTab } from '@codemirror/commands';
 import { marked } from 'marked';
 import katex from 'katex';
+import { Cell } from '../cell/cell.ts';
 import { CellActionsElement } from '../cell-actions/cell-actions';
 
 let tabSize = new Compartment();
 
-export class MarkdownCellElement extends HTMLElement {
-  //#region public properties
-  view!: EditorView;
-  qs!: (query: string) => HTMLElement;
-  qsa!: (query: string) => NodeListOf<Element>;
-  ready: Promise<boolean>;
+export class MarkdownCellElement extends Cell {
   isRendered: boolean = false;
   
   set source(val: string) {
@@ -174,21 +170,6 @@ export class MarkdownCellElement extends HTMLElement {
       this.render(true);
     });
   }
-
-  static fromString(str: string): MarkdownCellElement {
-    const obj = JSON.parse(str);
-    return MarkdownCellElement.fromJSON(obj);
-  }
-
-  fromString(str: string): void {
-    const obj = JSON.parse(str);
-    this.fromJSON(obj);
-  }
-
-  disconnectedCallback(): void { 
-    this.view?.destroy();
-  }
-  //#endregion
 
   //#region private methods
   private setupCodeMirror(): void {

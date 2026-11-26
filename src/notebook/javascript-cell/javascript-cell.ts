@@ -6,66 +6,21 @@ import { indentWithTab } from "@codemirror/commands";
 import "../cell-type-selector/cell-type-selector";
 import "../cell-actions/cell-actions";
 import type { NotebookElement } from "../notebook/notebook";
+import { Cell } from "../cell/cell.ts";
 
 let language = new Compartment();
 let tabSize = new Compartment();
 
-export class JavascriptCellElement extends HTMLElement {
-  //#region properties
-  view!: EditorView;
-  qs!: (query: string) => HTMLElement | null | undefined;
-  qsa!: (query: string) => NodeListOf<Element> | undefined;
-  ready: Promise<boolean>;
-
+export class JavascriptCellElement extends Cell {
   #execution_count?: number = 0;
   #result: any[] | null = null;
-  //#endregion
 
   constructor(){
     super();
-    this.attachShadow({ mode: "open" });
-    this.qs = (query: string) => this.shadowRoot?.querySelector(query);
-    this.qsa = (query: string) => this.shadowRoot?.querySelectorAll(query);
     this.ready = new Promise(async (resolve, reject) => {
       await this.setupUI();
       resolve(true);
     });
-  }
-
-  async setupUI(){
-    await this.fetchStyle();
-    await this.fetchTemplate();
-    this.setupCodeMirror();
-  }
-
-  async fetchStyle(): Promise<void> {
-    const sheet = new CSSStyleSheet();
-    const file = await fetch(new URL(`./javascript-cell.css`, import.meta.url));
-    const css = await file.text();
-    sheet.replaceSync(css);
-    this.shadowRoot!.adoptedStyleSheets = [sheet];
-  }
-
-  async fetchTemplate(): Promise<void> {
-    const file = await fetch(new URL(`./javascript-cell.html`, import.meta.url));
-    const html = await file.text();
-    this.shadowRoot!.innerHTML = html;
-  }
-
-
-  //#region public properties
-  public set source(val: string){
-    this.view?.dispatch({
-      changes: {
-        from: 0,
-        to: this.view.state.doc.length,
-        insert: val
-      }
-    });
-  }
-
-  public get source(): string {
-    return this.view.state.doc.toString();
   }
 
   public set result(result: any){

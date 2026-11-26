@@ -7,11 +7,12 @@ import "../cell-type-selector/cell-type-selector";
 import "../cell-actions/cell-actions";
 import type { NotebookElement } from "../notebook/notebook";
 import * as ts from "typescript"
+import { Cell } from "../cell/cell.ts";
 
 let language = new Compartment();
 let tabSize = new Compartment();
 
-export class TypescriptCellElement extends HTMLElement {
+export class TypescriptCellElement extends Cell {
   //#region properties
   view!: EditorView;
   qs!: (query: string) => HTMLElement | null | undefined;
@@ -24,71 +25,30 @@ export class TypescriptCellElement extends HTMLElement {
 
   constructor(){
     super();
-    this.attachShadow({ mode: "open" });
-    this.qs = (query: string) => this.shadowRoot?.querySelector(query);;
-    this.qsa = (query: string) => this.shadowRoot!.querySelectorAll(query);
+  }
+
+  set result(result: any){
+    this.#result = Array.isArray(result) ? [...result] : [result];
+    this.#result = result === null ? [] : [].concat(result);
     
-    this.ready = new Promise(async (resolve, reject) => {
-      await this.setupUI();
-      resolve(true);
-    })
-  }
-
-  async setupUI(){
-    await this.fetchStyle();
-    await this.fetchTemplate();
-    this.setupCodeMirror();
-  }
-
-  async fetchStyle(): Promise<void> {
-    const sheet = new CSSStyleSheet();
-    const file = await fetch(new URL(`./typescript-cell.css`, import.meta.url));
-    const css = await file.text();
-    sheet.replaceSync(css);
-    this.shadowRoot!.adoptedStyleSheets = [sheet];
-  }
-
-  async fetchTemplate(): Promise<void> {
-    const file = await fetch(new URL(`./typescript-cell.html`, import.meta.url));
-    const html = await file.text();
-    this.shadowRoot!.innerHTML = html;
-  }
-
-  //#region public properties
-  set source(val: string){
-    this.view?.dispatch({
-      changes: {
-        from: 0,
-        to: this.view.state.doc.length,
-        insert: val
-      }
-    });
-  }
-
-  get source(): string {
-    return this.view.state.doc.toString();
-  }
-
-  public set result(result: any){
-    const output = this.qs('.cell-output.result') as HTMLOutputElement;
-    this.#result = result;
+    const output = this.qs('.output.result')! as HTMLOutputElement;
 
     if(result instanceof HTMLElement){
-      output.append(result);
-    }else if(typeof result in new Set(['number', 'string', 'boolean', 'bigint'])){
-      output.innerText = result;
-    }else if((typeof result === 'object') || (typeof result === 'array')){
-      output.innerHTML = `<pre>${ JSON.stringify(result, null, 2) }</pre>`;
-    }else if(result === null){
-      output.innerText = 'null';
+      output.innerHTML = result.outerHTML;
+    }else if(typeof result in ["string", "number", "boolean", "bigint"]){
+      output.textContent = JSON.stringify(result);
+    }else if(Array.isArray(result) || result instanceof Object){
+      output.textContent = JSON.stringify(result);
     }else if(result === undefined){
-      output.value = '';
+      output.textContent = "undefined";
+    }else if(result === null){
+      output.textContent = "null";
     }else{
-      output.innerText = JSON.stringify(result);
+      output.textContent = JSON.stringify(result);
     }
   }
 
-  get result(): any {
+  get result(): any[] {
     return this.#result;
   }
   //#endregion
@@ -261,42 +221,6 @@ export class TypescriptCellElement extends HTMLElement {
       }),
       parent: this.qs('.cell-editor')!
     })
-  }
-
-  private createContext(): any {
-    const outputs = this.qs('.cell-outputs') as HTMLOutputElement;
-    
-    const indicator = this.qs('.cell-output.indicator') as HTMLOutputElement;
-    const messages = this.qs('.cell-output.messages') as HTMLOutputElement;
-    const result = this.qs('.cell-output.result') as HTMLOutputElement;
-
-    outputs.value = '';
-    indicator.innerText = '';
-    messages.value = '';
-    result.value = '';
-
-    outputs.appendChild(indicator);
-    outputs.appendChild(messages);
-    outputs.appendChild(result);
-
-    const notebook = (this.getRootNode() as any).host.closest('notebook-el') as NotebookElement;
-    const context = {
-      ...notebook.context,
-      cell: this,
-      output: outputs,
-      console: {
-        log: (...args: string[]) => {
-          this.log(...args);
-          console.log(...args);
-        },
-        error: (...args: string[]) => {
-          this.error(...args);
-          console.error(...args);
-        }
-      }
-    }
-
-    return context;
   }
 
   private createFunction(context: any) {

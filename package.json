@@ -15,10 +15,11 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "clean": "rm -rf .parcel-cache docs build",
     "build": "parcel build --dist-dir docs/",
-    "build:github": "parcel build --dist-dir docs/ --public-url /notebook/ && git add . && git commit -m \"Rebuild $(date '+%Y-%m-%d %H:%M:%S')\"",
+    "build:deploy": "parcel build --dist-dir docs/ --public-url /notebook/ && git add . && git commit -m \"Rebuild $(date '+%Y-%m-%d %H:%M:%S')\"",
     "watch": "parcel watch --dist-dir docs/",
     "start": "http-server -c-1 docs/",
-    "push:github": "git push github main"
+    "deploy:github": "npm run build:deploy && git push github main",
+    "deploy:verticesandedges": "npm run build:deploy && git push verticesandedges main"
   },
   "serviceWorker": "docs/sw.js",
   "source": "src/index.html",

@@ -25,6 +25,7 @@ fieldset.cell-editor {
 fieldset.cell-outputs {
   outline: none;
   border: none;
+  margin-top: 10px;
 }
 
 .log {
