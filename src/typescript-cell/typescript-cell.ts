@@ -1,16 +1,8 @@
-import { basicSetup, EditorView } from "codemirror";
-import { EditorState, Compartment } from "@codemirror/state";
-import { keymap } from "@codemirror/view";
-import { javascript } from "@codemirror/lang-javascript";
-import { indentWithTab } from "@codemirror/commands";
 import "../cell-type-selector/cell-type-selector.ts";
 import "../cell-actions/cell-actions.ts";
 import * as ts from "typescript"
 import { Cell } from "../cell/cell.ts";
-import { NotebookElement } from "../notebook/notebook/notebook.ts";
-
-let language = new Compartment();
-let tabSize = new Compartment();
+import { NotebookElement } from "../notebook/notebook.ts";
 
 export class TypescriptCellElement extends Cell {
   cellType: string = 'typescript';
@@ -66,7 +58,7 @@ export class TypescriptCellElement extends Cell {
     })
   }
 
-  async run(): Promise<any> {
+  async run(): Promise<void> {
     const context = this.createContext();
     const func = this.createFunction(context);
     const indicator = this.createIndicator(); 
@@ -133,10 +125,11 @@ export class TypescriptCellElement extends Cell {
       <output class="cell-output result"></output>
       <output class="cell-output rendering"></output>
     `;
+    
     this.result = undefined;
   }
 
-  toJSON(): any {
+  toJSON(): Record<string, any> {
     // todo: CodeCell?
     const outputs = [];
 
@@ -187,24 +180,18 @@ export class TypescriptCellElement extends Cell {
     return obj;
   }
 
-  static fromJSON(incoming: any): TypescriptCellElement {
-    const cell = new TypescriptCellElement();
-    cell.fromJSON(incoming);
-    return cell;
-  }
-
-  fromJSON(incoming: any): void {
+  fromJSON(obj: Record<string, any>): void {
     this.ready.then(() => {
-      this.executionCount = incoming.execution_count;
+      this.executionCount = obj.execution_count;
       
-      if(typeof incoming.source === 'string'){
-        this.source = incoming.source;
+      if(typeof obj.source === 'string'){
+        this.source = obj.source;
       }
-      if(Array.isArray(incoming.source)){
-        this.source = incoming.source.join('');
+      if(Array.isArray(obj.source)){
+        this.source = obj.source.join('');
       }
       
-      for(let output of incoming.outputs){
+      for(let output of obj.outputs){
         if(output.name === 'stdout') this.log(output.text);
         if(output.name === 'stderr') this.error(output.text);
         if(output.output_type === 'execute_result') this.result = output.data["text/plain"];
@@ -214,6 +201,12 @@ export class TypescriptCellElement extends Cell {
 
   toString(): string {
     return JSON.stringify(this.toJSON());
+  }
+
+  static fromJSON(incoming: any): TypescriptCellElement {
+    const cell = new TypescriptCellElement();
+    cell.fromJSON(incoming);
+    return cell;
   }
 
   static fromString(str: string): TypescriptCellElement {

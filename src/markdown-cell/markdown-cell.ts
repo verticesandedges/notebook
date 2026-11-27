@@ -1,14 +1,7 @@
-import { basicSetup } from 'codemirror';
-import { EditorState, Compartment } from '@codemirror/state';
-import { keymap, EditorView } from '@codemirror/view';
-import { markdown } from '@codemirror/lang-markdown';
-import { indentWithTab } from '@codemirror/commands';
 import { marked } from 'marked';
 import katex from 'katex';
 import { Cell } from '../cell/cell.ts';
-import { CellActionsElement } from '../cell-actions/cell-actions.ts';
-
-let tabSize = new Compartment();
+import type { CellActionsElement } from '../cell-actions/cell-actions.ts';
 
 export class MarkdownCellElement extends Cell {
   isRendered: boolean = false;
@@ -48,8 +41,15 @@ export class MarkdownCellElement extends Cell {
     output?.addEventListener('dblclick', () => this.toggleRender(!this.isRendered));
   }
 
+  async run(): Promise<void> {
+    return Promise.resolve().then(() => {
+      this.toggleRender();
+    });
+  }
+
   // Toggles between raw Markdown editor and rendered HTML/KaTeX output
   public toggleRender(forceState?: boolean): void {
+
     this.isRendered = forceState !== undefined ? forceState : !this.isRendered;
 
     const input = this.qs('.cell-editor')!;
@@ -58,7 +58,7 @@ export class MarkdownCellElement extends Cell {
         ?.querySelector('cell-actions')
         ?.shadowRoot
         ?.querySelector('.run-cell') as HTMLButtonElement;
-      
+
     if (this.isRendered) {
       // 1. Convert Markdown to HTML
       const html = marked.parse(this.source) as string;
@@ -92,21 +92,36 @@ export class MarkdownCellElement extends Cell {
       output.style.display = 'block';
       // this runBtn belongs to the cell-actions element
       if(runBtn) runBtn.innerText = 'Edit';
+      this.isRendered = true;
     } else {
       // Return to Editor
       input.style.display = 'block';
       output.style.display = 'none';
       if(runBtn) runBtn.innerText = 'Render';
+      this.isRendered = false;
       this.view.focus();
     }
   }
 
-  toJSON(): any {
+  toJSON(): Record<string, any> {
     return {
       "cell_type": "markdown",
       "metadata": {},
       "source": this.source
     };
+  }
+
+  fromJSON(obj: Record<string, any>): void {
+    this.ready.then(() => {
+      if(typeof obj.source === 'string'){
+        this.source = obj.source;
+      }
+      if(Array.isArray(obj.source)){
+        this.source = obj.source.join('');
+      }
+
+      this.toggleRender(true);
+    });
   }
 
   static fromJSON(obj: any): MarkdownCellElement {
@@ -115,16 +130,10 @@ export class MarkdownCellElement extends Cell {
     return cell;
   }
 
-  fromJSON(obj: {source: string | string[]}): void {
-    this.ready.then(() => {
-      if(typeof obj.source === 'string'){
-        this.source = obj.source;
-      }
-      if(Array.isArray(obj.source)){
-        this.source = obj.source.join('')
-      }
-
-      this.toggleRender(true);
-    });
+  static fromString(str: string): MarkdownCellElement {
+    const value = JSON.parse(str);
+    const cell = new MarkdownCellElement();
+    cell.fromJSON(value);
+    return cell;
   }
 }

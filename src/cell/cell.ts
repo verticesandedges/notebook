@@ -2,16 +2,9 @@ import { basicSetup } from "codemirror";
 import { EditorState, Compartment } from "@codemirror/state";
 import { keymap, EditorView } from "@codemirror/view";
 import { markdown } from "@codemirror/lang-markdown";
-import { marked } from "marked";
-import katex from "katex";
 import { javascript } from "@codemirror/lang-javascript";
 import { indentWithTab } from "@codemirror/commands";
-import type { MarkdownCell } from "../markdown-cell/markdown-cell.ts";
-
-
-import "../cell-type-selector/cell-type-selector.ts";
-import "../cell-actions/cell-actions.ts";
-import { Cell } from "../cell/cell.ts";
+import type { MarkdownCellElement } from "../markdown-cell/markdown-cell.ts";
 
 let language = new Compartment();
 let tabSize = new Compartment();
@@ -23,9 +16,14 @@ export abstract class Cell extends HTMLElement {
   ready: Promise<boolean>;
 
   executionCount?: number = 0;
-  #result: any[] = [];
   
   abstract cellType: string;
+
+  abstract run(): Promise<void>;
+
+  abstract toJSON(): Record<string, any>;
+
+  abstract fromJSON(obj: Record<string, any>): void;
 
   constructor(){
     super();
@@ -56,7 +54,7 @@ export abstract class Cell extends HTMLElement {
 
   async setupCodeMirror(): Promise<void> {
     const cell = this;
-    const run = () => cell.cellType === 'markdown' ? cell.toggleRender() : cell.run();
+    const run = () => cell.cellType === 'markdown' ? (cell as unknown as MarkdownCellElement).toggleRender() : cell.run();
 
     const CtrlEnter = keymap.of([{
       key: "Ctrl-Enter",
@@ -65,8 +63,8 @@ export abstract class Cell extends HTMLElement {
 
     const languages = {
       "markdown": markdown(),
-      "typescript": language.of( javascript({ typescript: true })),
-      "javascript": language.of( javascript({ typescript: false }))
+      "typescript": javascript({ typescript: true }),
+      "javascript": javascript({ typescript: false })
     }
 
     const extensions = [
@@ -76,7 +74,7 @@ export abstract class Cell extends HTMLElement {
       CtrlEnter,
       basicSetup,
       keymap.of([indentWithTab]),
-      language.of(languages[this.cellType]),
+      language.of( languages[this.cellType] ),
       tabSize.of(EditorState.tabSize.of(2)),
       EditorView.lineWrapping
     ];
@@ -97,8 +95,6 @@ export abstract class Cell extends HTMLElement {
     });
   }
 
-  abstract run(): Promise<void>;
-
   resetOutput(): void {
     this.qs('.cell-outputs')!.innerHTML = `
       <output class="cell-output indicator"></output>
@@ -106,23 +102,6 @@ export abstract class Cell extends HTMLElement {
       <output class="cell-output error"></output>
       <output class="cell-output result"></output>
     `;
-
-    this.#result = [];
-  }
-
-  abstract toJSON(): Record<string, any>;
-
-  abstract fromJSON(value: Record<string, any>): void;
-
-  static fromJSON<C extends Cell>(this: new () => C, value: Record<string, any>): C {
-    const cell = new this();
-    cell.fromJSON(value);
-    return cell;
-  }
-
-  static fromString<C extends Cell>(this: new () => C, str: string): C {
-    const value = JSON.parse(str);
-    return this.fromJSON(value);
   }
 
   fromString(str: string): void {

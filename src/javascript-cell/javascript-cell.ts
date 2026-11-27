@@ -1,15 +1,7 @@
-import { basicSetup, EditorView } from "codemirror";
-import { EditorState, Compartment } from "@codemirror/state";
-import { keymap } from "@codemirror/view";
-import { javascript } from "@codemirror/lang-javascript";
-import { indentWithTab } from "@codemirror/commands";
 import "../cell-type-selector/cell-type-selector.ts";
 import "../cell-actions/cell-actions.ts";
 import type { NotebookElement } from "../notebook/notebook.ts";
 import { Cell } from "../cell/cell.ts";
-
-let language = new Compartment();
-let tabSize = new Compartment();
 
 export class JavascriptCellElement extends Cell {
   cellType = "javascript";
@@ -29,9 +21,10 @@ export class JavascriptCellElement extends Cell {
 
     if(result instanceof HTMLElement){
       output.innerHTML = result.outerHTML;
-    }else if(typeof result in ["string", "number", "boolean", "bigint"]){
+    }else if(typeof result in [
+      "boolean", "number", "string", "object", "bigint"]){
       output.textContent = JSON.stringify(result);
-    }else if(Array.isArray(result) || result instanceof Object){
+    }else if(Array.isArray(result)){
       output.textContent = JSON.stringify(result);
     }else if(result === undefined){
       output.textContent = "undefined";
@@ -65,7 +58,7 @@ export class JavascriptCellElement extends Cell {
     })
   }
 
-  async run(): Promise<any> {
+  async run(): Promise<void> {
     const context = this.createContext();
     const func = this.createFunction(context);
     const indicator = this.createIndicator(); 
@@ -135,7 +128,7 @@ export class JavascriptCellElement extends Cell {
     this.result = undefined;
   }
 
-  toJSON(): any {
+  toJSON(): Record<string, any> {
     const outputs = [];
 
     // console.log and console.error outputs
@@ -186,18 +179,18 @@ export class JavascriptCellElement extends Cell {
     return obj;
   }
 
-  fromJSON(incoming: any): void {
+  fromJSON(obj: Record<string, any>): void {
     this.ready.then(() => {
-      this.executionCount = incoming.execution_count;
+      this.executionCount = obj.execution_count;
       
-      if(typeof incoming.source === 'string'){
-        this.source = incoming.source;
+      if(typeof obj.source === 'string'){
+        this.source = obj.source;
       }
-      if(Array.isArray(incoming.source)){
-        this.source = incoming.source.join('');
+      if(Array.isArray(obj.source)){
+        this.source = obj.source.join('');
       }
       
-      for(let output of incoming.outputs){
+      for(let output of obj.outputs){
         if(output.name === 'stdout') this.log(output.text);
         if(output.name === 'stderr') this.error(output.text);
         if(output.output_type === 'execute_result') this.result = output.data["text/plain"];
@@ -216,8 +209,10 @@ export class JavascriptCellElement extends Cell {
   }
 
   static fromString(str: string): JavascriptCellElement {
-    const cell = JSON.parse(str);
-    return JavascriptCellElement.fromJSON(cell);
+    const value = JSON.parse(str);
+    const cell = new JavascriptCellElement();
+    cell.fromJSON(value);
+    return cell;
   }
 
   fromString(str: string): void {
