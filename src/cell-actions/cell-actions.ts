@@ -38,12 +38,11 @@ export class CellActionsElement extends HTMLElement {
     this.shadowRoot!.innerHTML = html;
   }
 
-  //#region private methods
   private setupCellActions(): void {
     this.qs('.delete-cell')!.addEventListener('click', () => this.onDeleteCellClick());
     this.qs('.prepend-cell')!.addEventListener('click', () => this.onPrependCellClick());
     this.qs('.append-cell')!.addEventListener('click', () => this.onAppendCellClick());
-    this.qs('.run-cell').addEventListener('click', () => this.onRunClick());
+    this.qs('.run-cell').addEventListener('click', this.onRunClick);
       
     const cell = this.getParent();
     if(cell instanceof JavascriptCellElement || cell instanceof TypescriptCellElement){
@@ -53,7 +52,6 @@ export class CellActionsElement extends HTMLElement {
       this.qs('.run-cell').innerText = 'Render';
       this.qs('.reset-cell').parentElement?.remove();
     }
-
   }
 
   private getParent(): MarkdownCellElement | JavascriptCellElement | TypescriptCellElement {
@@ -114,8 +112,7 @@ export class CellActionsElement extends HTMLElement {
     }
 
     if(this.isRenderable(parentCell)){
-      (parentCell as Renderable).toggleRender(true);
+      (parentCell as Renderable).toggleRender();
     }
   }
-  //#endregion
 }

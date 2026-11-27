@@ -5,7 +5,7 @@ import { javascript } from "@codemirror/lang-javascript";
 import { indentWithTab } from "@codemirror/commands";
 import "../cell-type-selector/cell-type-selector.ts";
 import "../cell-actions/cell-actions.ts";
-import type { NotebookElement } from "../notebook/notebook/notebook.ts";
+import type { NotebookElement } from "../notebook/notebook.ts";
 import { Cell } from "../cell/cell.ts";
 
 let language = new Compartment();
@@ -186,12 +186,6 @@ export class JavascriptCellElement extends Cell {
     return obj;
   }
 
-  static fromJSON(incoming: any): JavascriptCellElement {
-    const cell = new JavascriptCellElement();
-    cell.fromJSON(incoming);
-    return cell;
-  }
-
   fromJSON(incoming: any): void {
     this.ready.then(() => {
       this.executionCount = incoming.execution_count;
@@ -211,6 +205,12 @@ export class JavascriptCellElement extends Cell {
     });
   }
 
+  static fromJSON(value: any): JavascriptCellElement {
+    const cell = new JavascriptCellElement();
+    cell.fromJSON(value);
+    return cell;
+  }
+
   toString(): string {
     return JSON.stringify(this.toJSON());
   }
@@ -223,42 +223,6 @@ export class JavascriptCellElement extends Cell {
   fromString(str: string): void {
     const obj = JSON.parse(str);
     this.fromJSON(obj);
-  }
-
-  disconnectedCallbac(){
-    this.view.destroy();
-  }
-
-  setupCodeMirror(): void {
-    const cell = this;
-
-    function CtrlEnter(){
-      return keymap.of([{
-        key: "Ctrl-Enter",
-        run(){
-          cell.run();
-          return true;
-        }
-      }])
-    }
-
-    this.view = new EditorView({
-      state: EditorState.create({
-        doc: '',
-        extensions: [
-          EditorView.contentAttributes.of({
-            "aria-label": "Cell Editor"
-          }),
-          CtrlEnter(),
-          basicSetup,
-          keymap.of([ indentWithTab ]),
-          language.of( javascript({ typescript: false })),
-          tabSize.of( EditorState.tabSize.of( 2 )),
-          EditorView.lineWrapping
-        ]
-      }),
-      parent: this.qs('.cell-editor')!
-    })
   }
 
   private createFunction(context: any){

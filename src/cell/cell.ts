@@ -1,5 +1,20 @@
-import { EditorView } from "codemirror";
-import { CellTypeSelector } from "../cell-type-selector/cell-type-selector.ts";
+import { basicSetup } from "codemirror";
+import { EditorState, Compartment } from "@codemirror/state";
+import { keymap, EditorView } from "@codemirror/view";
+import { markdown } from "@codemirror/lang-markdown";
+import { marked } from "marked";
+import katex from "katex";
+import { javascript } from "@codemirror/lang-javascript";
+import { indentWithTab } from "@codemirror/commands";
+import type { MarkdownCell } from "../markdown-cell/markdown-cell.ts";
+
+
+import "../cell-type-selector/cell-type-selector.ts";
+import "../cell-actions/cell-actions.ts";
+import { Cell } from "../cell/cell.ts";
+
+let language = new Compartment();
+let tabSize = new Compartment();
 
 export abstract class Cell extends HTMLElement {
   view!: EditorView;
@@ -19,21 +34,11 @@ export abstract class Cell extends HTMLElement {
     this.qsa = (query: string) => this.shadowRoot!.querySelectorAll(query);
 
     this.ready = new Promise(async (resolve, _) => {
-      await this.setupCellTypeSelector();
       await this.fetchStyle();
       await this.fetchTemplate();
-      this.setupCodeMirror();
-
+      await this.setupCodeMirror();
       resolve(true);
     });
-
-    this.view.focus();
-  }
-
-  async setupCellTypeSelector(): Promise<void> {
-    const cts = this.qs('.cell-type-selector') as CellTypeSelector;
-    cts.selected = this.cellType;
-    return Promise.resolve();
   }
 
   async fetchStyle(): Promise<void> {
@@ -46,6 +51,40 @@ export abstract class Cell extends HTMLElement {
   async fetchTemplate(): Promise<void> {
     const html = await (await fetch(new URL('./cell.html', import.meta.url))).text();
     this.shadowRoot!.innerHTML = html;
+    this.qs('cell-type')?.setAttribute('data-selected', this.cellType);
+  }
+
+  async setupCodeMirror(): Promise<void> {
+    const cell = this;
+    const run = () => cell.cellType === 'markdown' ? cell.toggleRender() : cell.run();
+
+    const CtrlEnter = keymap.of([{
+      key: "Ctrl-Enter",
+      run
+    }]);
+
+    const languages = {
+      "markdown": markdown(),
+      "typescript": language.of( javascript({ typescript: true })),
+      "javascript": language.of( javascript({ typescript: false }))
+    }
+
+    const extensions = [
+      EditorView.contentAttributes.of({
+        'aria-label': "Cell editor"
+      }),
+      CtrlEnter,
+      basicSetup,
+      keymap.of([indentWithTab]),
+      language.of(languages[this.cellType]),
+      tabSize.of(EditorState.tabSize.of(2)),
+      EditorView.lineWrapping
+    ];
+    
+    this.view = new EditorView({
+      state: EditorState.create({ extensions }), 
+      parent: this.qs('.cell-editor')
+    });
   }
 
   get source(): string {
@@ -57,8 +96,6 @@ export abstract class Cell extends HTMLElement {
       changes: { from: 0, to: this.view.state.doc.length, insert: val }
     });
   }
-
-  abstract setupCodeMirror(): void;
 
   abstract run(): Promise<void>;
 
@@ -86,6 +123,11 @@ export abstract class Cell extends HTMLElement {
   static fromString<C extends Cell>(this: new () => C, str: string): C {
     const value = JSON.parse(str);
     return this.fromJSON(value);
+  }
+
+  fromString(str: string): void {
+    const value = JSON.parse(str);
+    this.fromJSON(value);
   }
 
   toString(): string {

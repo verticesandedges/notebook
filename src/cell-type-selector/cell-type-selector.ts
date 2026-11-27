@@ -16,8 +16,8 @@ export class CellTypeSelector extends HTMLElement {
 
   set selected(selection: string){
     if(selection !== this.dataset.selected){
-      this.qs(`.cell-type[checked]`).removeAttribute('checked');
-      this.qs(`.cell-type.${selection}`).setAttribute('checked', 'true');
+      this.qs(`.cell-type[checked]`)?.removeAttribute('checked');
+      this.qs(`.cell-type.${selection}`)?.setAttribute('checked', 'true');
     }
   }
   //#endregion
@@ -27,7 +27,6 @@ export class CellTypeSelector extends HTMLElement {
     this.attachShadow({mode: "open"});
     this.qs = this.shadowRoot!.querySelector.bind(this.shadowRoot);
     this.qsa = this.shadowRoot!.querySelectorAll.bind(this.shadowRoot);
-
     this.setupUI();
   }
 

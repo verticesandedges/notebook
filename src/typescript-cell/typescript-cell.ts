@@ -230,38 +230,6 @@ export class TypescriptCellElement extends Cell {
     this.view.destroy();
   }
 
-  setupCodeMirror(): void {
-    const cell = this;
-
-    function CtrlEnter(){
-      return keymap.of([{
-        key: "Ctrl-Enter",
-        run(){
-          cell.run();
-          return true;
-        }
-      }])
-    }
-
-    this.view = new EditorView({
-      state: EditorState.create({
-        doc: '',
-        extensions: [
-          EditorView.contentAttributes.of({
-            "aria-label": "Cell Editor"
-          }),
-          CtrlEnter(),
-          basicSetup,
-          keymap.of([ indentWithTab ]),
-          language.of( javascript({ typescript: true })),
-          tabSize.of( EditorState.tabSize.of( 2 )),
-          EditorView.lineWrapping
-        ]
-      }),
-      parent: this.qs('.cell-editor')!
-    })
-  }
-
   private createFunction(context: any) {
     const AsyncFunction = async function(){}.constructor;
     const source = ts.transpileModule(this.source, {

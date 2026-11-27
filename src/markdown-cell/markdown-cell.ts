@@ -38,18 +38,14 @@ export class MarkdownCellElement extends Cell {
   }
 
   private setupEvents(): void {
-    const output = this.qs('.cell-output.rendering');
-    const renderBtn = this.qs('.render-btn') || this.qs('#render') || this.qs('button');
-
-    // Toggle render when clicking the "Render" button below the cell
-    renderBtn?.addEventListener('click', () => this.toggleRender());
+    // Toggle render when clicking the Render/Edit buttons at the top of the cell
+    const cellActions = this.qs('cell-actions') as CellActionsElement;
+    const runBtn = cellActions.qs('.run-cell') as HTMLButtonElement;
+    runBtn?.addEventListener('click', () => this.toggleRender());
 
     // Double-click output container to go back to editor mode
-    output?.addEventListener('dblclick', () => {
-      if (this.isRendered) {
-        this.toggleRender(false);
-      }
-    });
+    const output = this.qs('.cell-output.rendering');
+    output?.addEventListener('dblclick', () => this.toggleRender(!this.isRendered));
   }
 
   // Toggles between raw Markdown editor and rendered HTML/KaTeX output
@@ -130,38 +126,5 @@ export class MarkdownCellElement extends Cell {
 
       this.toggleRender(true);
     });
-  }
-
-  private setupCodeMirror(): void {
-    const cell = this;
-
-    const CtrlEnter = keymap.of([{
-      key: "Ctrl-Enter",
-      run() {
-        cell.toggleRender();
-        return true;
-      }
-    }]);
-
-    const extensions = [
-      EditorView.contentAttributes.of({
-        'aria-label': "Cell editor"
-      }),
-      CtrlEnter,
-      basicSetup,
-      keymap.of([ indentWithTab ]),
-      tabSize.of( EditorState.tabSize.of( 2 ) ),
-      EditorView.lineWrapping,
-      markdown()
-    ];
-    
-    this.view = new EditorView({
-      state: EditorState.create({ extensions }), 
-      parent: this.qs('.cell-editor')
-    });
-  }
-
-  focus(){
-    this.qs('.cell-editor')!.focus();
   }
 }
