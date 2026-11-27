@@ -6,13 +6,25 @@ import { indentWithTab } from '@codemirror/commands';
 import { marked } from 'marked';
 import katex from 'katex';
 import { Cell } from '../cell/cell.ts';
-import { CellActionsElement } from '../cell-actions/cell-actions';
+import { CellActionsElement } from '../cell-actions/cell-actions.ts';
 
 let tabSize = new Compartment();
 
 export class MarkdownCellElement extends Cell {
   isRendered: boolean = false;
-  
+  cellType: string = 'markdown';
+
+  constructor(){
+    super();
+    this.ready.then(() => {
+      this.setupEvents();
+    })
+  }
+
+  get source(): string {
+    return this.view ? this.view.state.doc.toString() : '';
+  }
+
   set source(val: string) {
     if (this.view) {
       this.view.dispatch({
@@ -25,52 +37,8 @@ export class MarkdownCellElement extends Cell {
     }
   }
 
-  get source(): string {
-    return this.view ? this.view.state.doc.toString() : '';
-  }
-  //#endregion
-
-  constructor(){
-    // Call parent constructor
-    super();
-    
-    // attach shadowRoot
-    this.attachShadow({mode: "open"});
-    
-    // setup querySelector and querySelectorAll shorthands
-    this.qs = this.shadowRoot!.querySelector.bind(this.shadowRoot);
-    this.qsa = this.shadowRoot!.querySelectorAll.bind(this.shadowRoot);
-
-    this.ready = new Promise(async (resolve) => {
-      await this.setupUI();
-      resolve(true);
-    });
-  }
-
-  async setupUI(){
-    await this.fetchStyle();
-    await this.fetchTemplate();
-    this.setupCodeMirror();
-    this.setupEvents();
-    this.view.focus();
-  }
-
-  async fetchStyle(): Promise<void> {
-    const sheet = new CSSStyleSheet();
-    const file = await fetch(new URL(`./markdown-cell.css`, import.meta.url));
-    const css = await file.text();
-    sheet.replaceSync(css);
-    this.shadowRoot!.adoptedStyleSheets = [sheet];
-  }
-
-  async fetchTemplate(): Promise<void> {
-    const file = await fetch(new URL(`./markdown-cell.html`, import.meta.url));
-    const html = await file.text();
-    this.shadowRoot!.innerHTML = html;
-  }
-
   private setupEvents(): void {
-    const output = this.qs('.cell-output');
+    const output = this.qs('.cell-output.rendering');
     const renderBtn = this.qs('.render-btn') || this.qs('#render') || this.qs('button');
 
     // Toggle render when clicking the "Render" button below the cell
@@ -84,14 +52,12 @@ export class MarkdownCellElement extends Cell {
     });
   }
 
-  /**
-   * Toggles between raw Markdown editor and rendered HTML/KaTeX output
-   */
+  // Toggles between raw Markdown editor and rendered HTML/KaTeX output
   public toggleRender(forceState?: boolean): void {
     this.isRendered = forceState !== undefined ? forceState : !this.isRendered;
 
-    const input = this.qs('.cell-editor');
-    const output = this.qs('.cell-output');
+    const input = this.qs('.cell-editor')!;
+    const output = this.qs('.cell-output.rendering')!;
     const runBtn = this.shadowRoot
         ?.querySelector('cell-actions')
         ?.shadowRoot
@@ -139,11 +105,6 @@ export class MarkdownCellElement extends Cell {
     }
   }
 
-  // Public method mapped to render button
-  render(): void {
-    this.toggleRender();
-  }
-
   toJSON(): any {
     return {
       "cell_type": "markdown",
@@ -167,11 +128,10 @@ export class MarkdownCellElement extends Cell {
         this.source = obj.source.join('')
       }
 
-      this.render(true);
+      this.toggleRender(true);
     });
   }
 
-  //#region private methods
   private setupCodeMirror(): void {
     const cell = this;
 
@@ -200,7 +160,6 @@ export class MarkdownCellElement extends Cell {
       parent: this.qs('.cell-editor')
     });
   }
-  //#endregion
 
   focus(){
     this.qs('.cell-editor')!.focus();

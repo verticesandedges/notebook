@@ -1,5 +1,5 @@
-import { basicSetup, EditorView } from "codemirror";
-import { EditorState, Compartment } from "@codemirror/state"
+import { EditorView } from "codemirror";
+import { CellTypeSelector } from "../notebook/cell-type-selector/cell-type-selector.ts";
 
 export abstract class Cell extends HTMLElement {
   view!: EditorView;
@@ -7,11 +7,10 @@ export abstract class Cell extends HTMLElement {
   qsa!: (query: string) => NodeListOf<Element> | undefined;
   ready: Promise<boolean>;
 
-  #execution_count?: number = 0;
+  executionCount?: number = 0;
   #result: any[] = [];
   
-  abstract templateSource: string;
-  abstract styleSource: string;
+  abstract cellType: string;
 
   constructor(){
     super();
@@ -20,15 +19,21 @@ export abstract class Cell extends HTMLElement {
     this.qsa = (query: string) => this.shadowRoot!.querySelectorAll(query);
 
     this.ready = new Promise(async (resolve, _) => {
-      await this.setupUI();
+      await this.setupCellTypeSelector();
+      await this.fetchStyle();
+      await this.fetchTemplate();
+      this.setupCodeMirror();
+
       resolve(true);
-    })
+    });
+
+    this.view.focus();
   }
 
-  async setupUI(): Promise<void> {
-    await this.fetchStyle();
-    await this.fetchTemplate();
-    this.setupCodeMirror();
+  async setupCellTypeSelector(): Promise<void> {
+    const cts = this.qs('.cell-type-selector') as CellTypeSelector;
+    cts.selected = this.cellType;
+    return Promise.resolve();
   }
 
   async fetchStyle(): Promise<void> {
@@ -89,5 +94,9 @@ export abstract class Cell extends HTMLElement {
 
   disconnectedCallback(){
     this.view.destroy();
+  }
+  
+  focus(){
+    this.qs('.cell-editor')!.focus();
   }
 }

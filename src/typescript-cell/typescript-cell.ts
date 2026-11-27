@@ -3,35 +3,30 @@ import { EditorState, Compartment } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import { javascript } from "@codemirror/lang-javascript";
 import { indentWithTab } from "@codemirror/commands";
-import "../cell-type-selector/cell-type-selector";
-import "../cell-actions/cell-actions";
-import type { NotebookElement } from "../notebook/notebook";
+import "../cell-type-selector/cell-type-selector.ts";
+import "../cell-actions/cell-actions.ts";
 import * as ts from "typescript"
 import { Cell } from "../cell/cell.ts";
+import { NotebookElement } from "../notebook/notebook/notebook.ts";
 
 let language = new Compartment();
 let tabSize = new Compartment();
 
 export class TypescriptCellElement extends Cell {
-  //#region properties
-  view!: EditorView;
-  qs!: (query: string) => HTMLElement | null | undefined;
-  qsa!: (query: string) => NodeListOf<Element> | undefined;
-  ready: Promise<boolean>;
-
-  #execution_count?: number = 0;
-  #result: any[] | null = null;
-  //#endregion
+  cellType: string = 'typescript';
+  executionCount?: number = 0;
+  #result: any[] = [];
 
   constructor(){
     super();
   }
 
+  get result(): any[] {
+    return this.#result;
+  }
+
   set result(result: any){
-    this.#result = Array.isArray(result) ? [...result] : [result];
-    this.#result = result === null ? [] : [].concat(result);
-    
-    const output = this.qs('.output.result')! as HTMLOutputElement;
+    const output = this.qs('.cell-output.result')! as HTMLOutputElement;
 
     if(result instanceof HTMLElement){
       output.innerHTML = result.outerHTML;
@@ -46,16 +41,13 @@ export class TypescriptCellElement extends Cell {
     }else{
       output.textContent = JSON.stringify(result);
     }
+
+    if(!Array.isArray(result)) result = [result];
+    this.#result = Array.isArray(result) ? [...result] : result == null ? [] : [result];
   }
 
-  get result(): any[] {
-    return this.#result;
-  }
-  //#endregion
-
-  //#region public methods
   log(...args: string[]): void {
-    const messages = this.qs('.cell-output.messages');
+    const messages = this.qs('.cell-output.messages')!;
     args.forEach((arg: string) => {
       const p = document.createElement('p');
       p.classList.add('log');
@@ -65,7 +57,7 @@ export class TypescriptCellElement extends Cell {
   }
 
   error(...args: string[]){
-    const messages = this.qs('.cell-output.messages');
+    const messages = this.qs('.cell-output.messages')!;
     args.forEach((arg: string) => {
       const p = document.createElement('p');
       p.classList.add('error');
@@ -82,7 +74,7 @@ export class TypescriptCellElement extends Cell {
     try{
       this.resetOutput();
       this.result = await func( ... Object.values( context ));
-      this.#execution_count!++;
+      this.executionCount!++;
     }catch(error){
       this.error(`Error ${error} ${(error as Error).stack}`);
     }finally{
@@ -90,20 +82,65 @@ export class TypescriptCellElement extends Cell {
     }
   }
 
+  private createContext(): any {
+    const outputs = this.qs('.cell-outputs') as HTMLOutputElement;
+    
+    const indicator = this.qs('.cell-output.indicator') as HTMLOutputElement;
+    const messages = this.qs('.cell-output.messages') as HTMLOutputElement;
+    const result = this.qs('.cell-output.result') as HTMLOutputElement;
+
+    // outputs.value = '';
+    indicator.innerText = '';
+    messages.value = '';
+    result.value = '';
+
+    /* remove this if the rest works
+    outputs.appendChild(indicator);
+    outputs.appendChild(messages);
+    outputs.appendChild(result);
+    */
+
+    const notebook = (this.getRootNode() as any).host.closest('notebook-el') as NotebookElement;
+    const context = {
+      ...notebook.context,
+      cell: this,
+      output: outputs,
+      console: {
+        log: (...args: string[]) => {
+          this.log(...args);
+          console.log(...args);
+        },
+        error: (...args: string[]) => {
+          this.error(...args);
+          console.error(...args);
+        },
+        assert(...args: []){
+          if(!args[0] as unknown as boolean){
+            throw new Error(args[1] as unknown as string);
+            console.assert(...args);
+          }
+        }
+      }
+    }
+
+    return context;
+  }
+
   resetOutput(): void {
     this.qs('.cell-outputs')!.innerHTML = `
       <output class="cell-output indicator"></output>
       <output class="cell-output messages"></output>
-      <output class="cell-output result"></output>`;
+      <output class="cell-output result"></output>
+      <output class="cell-output rendering"></output>
+    `;
     this.result = undefined;
   }
 
   toJSON(): any {
+    // todo: CodeCell?
     const outputs = [];
 
-    // console.log and console.error outputs
-    const messages = this.qs('.cell-output.messages');
-    [...messages.children].forEach((p: any) => {
+    this.qsa('.cell-output.messages>*')?.forEach((p) => {
       let output;
       if(p.classList.contains('log')){
         output = {
@@ -128,7 +165,7 @@ export class TypescriptCellElement extends Cell {
     if(this.result){
       outputs.push({
         "output_type": "execute_result",
-        "execution_count": this.#execution_count!,
+        "execution_count": this.executionCount!,
         "data": {
           "text/plain": this.result
         }
@@ -137,7 +174,7 @@ export class TypescriptCellElement extends Cell {
 
     const obj = {
       "cell_type": "code",
-      "execution_count": this.#execution_count,
+      "execution_count": this.executionCount,
       "metadata": {
         "language": "typescript",
         "collapsed": false,
@@ -158,7 +195,7 @@ export class TypescriptCellElement extends Cell {
 
   fromJSON(incoming: any): void {
     this.ready.then(() => {
-      this.#execution_count = incoming.execution_count;
+      this.executionCount = incoming.execution_count;
       
       if(typeof incoming.source === 'string'){
         this.source = incoming.source;
@@ -180,18 +217,20 @@ export class TypescriptCellElement extends Cell {
   }
 
   static fromString(str: string): TypescriptCellElement {
+    const cell = JSON.parse(str);
+    return TypescriptCellElement.fromJSON(cell);
+  }
+
+  fromString(str: string): void {
     const obj = JSON.parse(str);
-    const cell = TypescriptCellElement.fromJSON(obj);
-    return cell;
+    this.fromJSON(obj);
   }
 
   disconnectedCallback(){
     this.view.destroy();
   }
-  //#endregion
 
-  //#region private methods
-  private setupCodeMirror(): void {
+  setupCodeMirror(): void {
     const cell = this;
 
     function CtrlEnter(){
@@ -264,11 +303,6 @@ export class TypescriptCellElement extends Cell {
   private stopIndicator(pkg: {indicator: HTMLElement, indicating: number}): void {
     clearInterval(pkg.indicating);
     (pkg.indicator as HTMLOutputElement).value = '';
-  }
-  //#endregion 
-
-  focus(){
-    this.qs('.cell-editor')!.focus();
   }
 }
 

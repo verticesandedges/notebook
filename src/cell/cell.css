@@ -1,0 +1,78 @@
+:root {
+  --font-size: 12px;
+}
+
+cell-type { 
+  padding-top: 0;
+}
+
+.cm-editor {
+  font-size: var(--font-size);
+}
+
+fieldset.cell-editor {
+  outline: none;
+  border: none;
+}
+
+fieldset.cell-outputs {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+  outline: none;
+  border: none;
+}
+
+fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.cell-header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: 5px;
+}
+
+/* Code Cell-specific Styles */
+.log {
+  font-size: var(--font-size);
+  margin-left: 10px;
+  margin-top: 3px;
+  margin-bottom: 3px;
+}
+
+.error {
+  font-size: var(--font-size);
+  margin-left: 10px;
+  margin-top: 3px;
+  margin-bottom: 3px;
+  color: red;
+}
+/* End Code Cell-specific Styles */
+
+/* Markdown Cell */
+.cell-output {
+  font-size: var(--font-size);
+  margin-left: 10px;
+  margin-top: 3px;
+  margin-bottom: 3px;
+}
+
+.cell-output:empty {
+  display: none;
+}
+
+.katex-html {
+  display: none;
+}
+/* End Markdown-specific styling */
+
+
+hr {
+  border: none;
+  height: 0px;
+  border-bottom: 1px dotted gray;
+}
