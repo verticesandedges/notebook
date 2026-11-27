@@ -1,5 +1,5 @@
 import { EditorView } from "codemirror";
-import { CellTypeSelector } from "../notebook/cell-type-selector/cell-type-selector.ts";
+import { CellTypeSelector } from "../cell-type-selector/cell-type-selector.ts";
 
 export abstract class Cell extends HTMLElement {
   view!: EditorView;
