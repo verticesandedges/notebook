@@ -92,12 +92,14 @@ export class MarkdownCellElement extends Cell {
       output.style.display = 'block';
       // this runBtn belongs to the cell-actions element
       if(runBtn) runBtn.innerText = '🖋';
+
       this.isRendered = true;
     } else {
       // Return to Editor
       input.style.display = 'block';
       output.style.display = 'none';
       if(runBtn) runBtn.innerText = '▶';
+
       this.isRendered = false;
       this.view.focus();
     }

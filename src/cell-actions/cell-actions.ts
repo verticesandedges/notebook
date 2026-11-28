@@ -43,13 +43,15 @@ export class CellActionsElement extends HTMLElement {
     this.qs('.prepend-cell')!.addEventListener('click', () => this.onPrependCellClick());
     this.qs('.append-cell')!.addEventListener('click', () => this.onAppendCellClick());
     this.qs('.run-cell').addEventListener('click', () => this.onRunClick());
-      
+    
     const cell = this.getParent();
     if(cell instanceof JavascriptCellElement || cell instanceof TypescriptCellElement){
       this.qs('.run-cell').innerText = '▶︎';
       this.qs('.reset-cell').addEventListener('click', () => this.onResetCellClick());
     }else{
-      this.qs('.run-cell').innerText = 'Render';
+      const runBtn = this.qs('.run-cell');
+      runBtn.innerText = cell.cellType === 'markdown' && cell.isRendered ? '🖋' : '▶';
+      // this.qs('.run-cell').innerText = '▶';
       this.qs('.reset-cell').parentElement?.remove();
     }
   }
