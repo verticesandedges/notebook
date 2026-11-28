@@ -91,13 +91,13 @@ export class MarkdownCellElement extends Cell {
       input.style.display = 'none';
       output.style.display = 'block';
       // this runBtn belongs to the cell-actions element
-      if(runBtn) runBtn.innerText = 'Edit';
+      if(runBtn) runBtn.innerText = '🖋';
       this.isRendered = true;
     } else {
       // Return to Editor
       input.style.display = 'block';
       output.style.display = 'none';
-      if(runBtn) runBtn.innerText = 'Render';
+      if(runBtn) runBtn.innerText = '▶';
       this.isRendered = false;
       this.view.focus();
     }

@@ -46,7 +46,7 @@ export class CellActionsElement extends HTMLElement {
       
     const cell = this.getParent();
     if(cell instanceof JavascriptCellElement || cell instanceof TypescriptCellElement){
-      this.qs('.run-cell').innerText = 'Run';
+      this.qs('.run-cell').innerText = '▶︎';
       this.qs('.reset-cell').addEventListener('click', () => this.onResetCellClick());
     }else{
       this.qs('.run-cell').innerText = 'Render';

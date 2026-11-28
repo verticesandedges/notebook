@@ -22,9 +22,12 @@ export class TypescriptCellElement extends Cell {
 
     if(result instanceof HTMLElement){
       output.innerHTML = result.outerHTML;
-    }else if(typeof result in ["string", "number", "boolean", "bigint"]){
+    }else if(typeof result === "string"){
+      output.textContent = result;
+    }else if(typeof result in [
+      "boolean", "number", "object", "bigint"]){
       output.textContent = JSON.stringify(result);
-    }else if(Array.isArray(result) || result instanceof Object){
+    }else if(Array.isArray(result)){
       output.textContent = JSON.stringify(result);
     }else if(result === undefined){
       output.textContent = "undefined";

@@ -51,6 +51,15 @@ fieldset {
   margin-bottom: 3px;
   color: red;
 }
+
+.indicator {
+  display: block;
+  min-height: 1em;
+}
+
+.cell-output:empty {
+  display: none;
+}
 /* End Code Cell-specific Styles */
 
 /* Markdown Cell */
@@ -60,10 +69,10 @@ fieldset {
   margin-top: 3px;
   margin-bottom: 3px;
 }
-
+/* 
 .cell-output:empty {
   display: none;
-}
+} */
 
 .katex-html {
   display: none;
