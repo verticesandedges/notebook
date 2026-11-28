@@ -1,6 +1,6 @@
-import { JavascriptCellElement } from "../javascript-cell/javascript-cell.ts";
-import { MarkdownCellElement } from "../markdown-cell/markdown-cell.ts";
-import { TypescriptCellElement } from "../typescript-cell/typescript-cell.ts";
+import { JavascriptCellElement } from "../cell/javascript-cell.ts";
+import { MarkdownCellElement } from "../cell/markdown-cell.ts";
+import { TypescriptCellElement } from "../cell/typescript-cell.ts";
 import "../notebook-actions/notebook-actions.ts";
 
 export class NotebookElement extends HTMLElement {

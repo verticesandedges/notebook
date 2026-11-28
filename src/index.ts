@@ -1,9 +1,9 @@
 import { CellTypeSelector } from "./cell-type-selector/cell-type-selector.ts";
-import { MarkdownCellElement } from "./markdown-cell/markdown-cell.ts";
+import { MarkdownCellElement } from "./cell/markdown-cell.ts";
 import { NotebookElement } from "./notebook/notebook.ts";
 import { CellActionsElement } from "./cell-actions/cell-actions.ts";
-import { JavascriptCellElement } from "./javascript-cell/javascript-cell.ts";
-import { TypescriptCellElement } from "./typescript-cell/typescript-cell.ts";
+import { JavascriptCellElement } from "./cell/javascript-cell.ts";
+import { TypescriptCellElement } from "./cell/typescript-cell.ts";
 import { NotebookActionsElement } from "./notebook-actions/notebook-actions.ts";
 import { NotebookAppElement } from "./notebook-app/notebook-app.ts";
 
