@@ -58,7 +58,16 @@ export abstract class Cell extends HTMLElement {
 
     const CtrlEnter = keymap.of([{
       key: "Ctrl-Enter",
-      run
+      run: () => {
+        if(cell.cellType === "markdown"){
+          (cell as unknown as MarkdownCellElement).toggleRender();
+        } else {
+          cell.run();
+        }
+
+        return true;
+      },
+      stopPropagation: true
     }]);
 
     const languages = {
