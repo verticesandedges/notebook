@@ -20,7 +20,8 @@ export class JavascriptCellElement extends Cell {
     const output = this.qs('.cell-output.result')! as HTMLOutputElement;
 
     if(result instanceof HTMLElement){
-      output.innerHTML = result.outerHTML;
+      output.innerHTML = "";
+      output.appendChild(result);
     }else if(typeof result === "string"){
       output.textContent = result;
     }else if(typeof result in [
