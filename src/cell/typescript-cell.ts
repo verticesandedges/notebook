@@ -63,19 +63,24 @@ export class TypescriptCellElement extends Cell {
   }
 
   async run(): Promise<void> {
-    const context = this.createContext();
-    const func = this.createFunction(context);
+    let pkg;
+
     const indicator = this.createIndicator(); 
 
     try{
       this.resetOutput();
+      const context = this.createContext();
+      const func = this.createFunction(context);
+
+      pkg = this.createIndicator();
       this.result = await func( ... Object.values( context ));
-      this.executionCount!++;
     }catch(error){
       this.error(`Error ${error} ${(error as Error).stack}`);
     }finally{
-      this.stopIndicator(indicator);
+      this.stopIndicator(pkg);
     }
+
+    this.executionCount!++;
   }
 
   private createContext(): any {
@@ -247,27 +252,22 @@ export class TypescriptCellElement extends Cell {
   }
 
   private createIndicator(): any {
-    let indicator = this.qs('.cell-output.indicator');
-    if(!indicator){
-      const outputs = this.qs('.cell-outputs');
-      indicator = document.createElement('output');
-      indicator.classList.add('cell-output', 'indicator');
-      outputs!.prepend(indicator);
-    }
-    
+    let indicator = this.qs('.cell-output.indicator') as HTMLOutputElement;
+    indicator.style.display = 'block';
     let i = 0;
     const states = ['...', ':..', '.:.', '..:'];
-    let indicating = setInterval(() => {
-      indicator.innerText = states[i++ % states.length];
+    let interval = setInterval(() => {
+      indicator.textContent = states[i++ % states.length];
       if(i === states.length) i = 0;
     }, 250);
 
-    return { indicator, indicating };
+    return { indicator, interval };
   }
 
-  private stopIndicator(pkg: {indicator: HTMLElement, indicating: number}): void {
-    clearInterval(pkg.indicating);
+  private stopIndicator(pkg: {indicator: HTMLOutputElement, interval: number}): void {
+    clearInterval(pkg.interval);
     (pkg.indicator as HTMLOutputElement).value = '';
+    pkg.indicator.style.display = 'none';
   }
 }
 
